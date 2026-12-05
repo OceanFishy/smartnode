@@ -170,10 +170,18 @@ func notifyFinalBalance(c *cli.Command, validatorId uint32, withdrawalSlot uint6
 		return nil, err
 	}
 
+	// Sign the transaction without broadcasting it, and log the raw signed bytes
+	// so they can be submitted privately (e.g. as part of a bundle).
+	opts.NoSend = true
 	tx, err := services.NotifyMegapoolFinalBalance(rp, megapoolAddress, validatorId, proof, opts)
 	if err != nil {
 		return nil, err
 	}
+	rawTx, err := tx.MarshalBinary()
+	if err != nil {
+		return nil, fmt.Errorf("error encoding signed transaction: %w", err)
+	}
+	fmt.Printf("NOSEND notifyFinalBalance validator %d nonce %d (not broadcast) raw: 0x%x\n", validatorId, tx.Nonce(), rawTx)
 	response.TxHash = tx.Hash()
 
 	// Return response
